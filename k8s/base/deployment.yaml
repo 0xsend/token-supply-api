@@ -45,8 +45,9 @@ spec:
               memory: 96Mi
             limits:
               memory: 256Mi
-          # The server binds only after the first total and circulating supply
-          # lookups succeed, so an answering /total means the cached values exist.
+          # /total answers 503 until the first supply lookup succeeds, then keeps
+          # serving the last good values through failed refreshes, so a 200
+          # means cached values exist.
           startupProbe:
             httpGet:
               path: /total
