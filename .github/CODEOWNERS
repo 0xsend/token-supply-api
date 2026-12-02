@@ -1,0 +1,6 @@
+# CODEOWNERS assigns pull request review for deployment changes.
+# .github includes workflows, shared actions, and this ownership file.
+/.github/ @0xsend/core
+
+# Kubernetes deployment configuration and charts used by Flux.
+/k8s/ @0xsend/core
