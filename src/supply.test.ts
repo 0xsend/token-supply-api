@@ -1,5 +1,6 @@
-import { afterEach, beforeAll, describe, expect, test } from "bun:test";
-import type { AddressInfo } from "node:net";
+import { afterEach, beforeAll, describe, expect, spyOn, test } from "bun:test";
+import { type AddressInfo, createServer } from "node:net";
+import { format } from "node:util";
 import { createApp } from "./app";
 import { connectSendTokens, limitRpcRequestDuration } from "./ethers";
 import { SupplyFeed, lookupSupply } from "./supply";
@@ -200,6 +201,47 @@ describe("after a successful lookup", () => {
 				status: 200,
 				body: `{"total":"${total}","circulating":"904000000000000000000000000"}`,
 			});
+		});
+	}
+});
+
+describe("a failed refresh logs one line naming the call and the reason", () => {
+	const loggedLine = async (url: string) => {
+		const errors = spyOn(console, "error");
+		try {
+			const { feed } = await serve({ mainnet: url, base: base.url });
+			await feed.refresh();
+			return errors.mock.calls.map((values) => format(...values)).join("\n");
+		} finally {
+			errors.mockRestore();
+		}
+	};
+
+	test("a dropped connection", async () => {
+		const server = createServer((socket) => socket.destroy());
+		await new Promise<void>((resolve) =>
+			server.listen(0, "127.0.0.1", resolve),
+		);
+		stops.push(() => server.close());
+		const { port } = server.address() as AddressInfo;
+
+		// The code for a dropped connection differs between Bun versions.
+		expect(await loggedLine(`http://127.0.0.1:${port}/`)).toMatch(
+			/^Supply refresh failed; serving no values yet \(RPC mainnet eth_chainId failed: \w+\)$/,
+		);
+	});
+
+	for (const [failure, reason] of [
+		["http-error", "SERVER_ERROR, HTTP 502"],
+		["rpc-error", "UNKNOWN_ERROR"],
+		["hang", "TimeoutError"],
+	] as const) {
+		test(`a ${failure}`, async () => {
+			mainnet.chain.failure = failure;
+
+			expect(await loggedLine(mainnet.url)).toBe(
+				`Supply refresh failed; serving no values yet (RPC mainnet eth_chainId failed: ${reason})`,
+			);
 		});
 	}
 });

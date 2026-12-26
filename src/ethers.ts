@@ -65,11 +65,28 @@ function connect(url: string, chainId: bigint) {
 	return new JsonRpcProvider(url, network, { staticNetwork: network });
 }
 
+/**
+ * Names a failed RPC call by its error code or type, and its HTTP status when
+ * the endpoint answered, so a failure logs as one short line.
+ */
+function summarizeRpcError(error: unknown) {
+	if (!(error instanceof Error)) return "unknown error";
+	const { code, response } = error as Error & {
+		code?: unknown;
+		response?: { statusCode?: unknown };
+	};
+	const kind = typeof code === "string" ? code : error.name;
+	const status = response?.statusCode;
+	return typeof status === "number" ? `${kind}, HTTP ${status}` : kind;
+}
+
 async function read<T>(description: string, call: () => Promise<T>) {
 	try {
 		return await call();
 	} catch (error) {
-		throw new SupplyLookupError(`RPC ${description} failed`, { cause: error });
+		throw new SupplyLookupError(
+			`RPC ${description} failed: ${summarizeRpcError(error)}`,
+		);
 	}
 }
 

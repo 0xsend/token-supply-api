@@ -100,7 +100,7 @@ export class SupplyFeed {
 			console.error(
 				"Supply refresh failed; serving",
 				this.#latest ? "last good values" : "no values yet",
-				error,
+				`(${error.message})`,
 			);
 			return;
 		}
