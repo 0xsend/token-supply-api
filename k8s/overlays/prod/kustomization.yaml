@@ -10,4 +10,4 @@ resources:
 
 images:
   - name: ghcr.io/0xsend/token-supply-api
-    newTag: sha-fba503265a8d3d9978ac5bd90d72993fbeced595
+    newTag: sha-e1603e94a60f44ae55c748ea50240a035306c10c
