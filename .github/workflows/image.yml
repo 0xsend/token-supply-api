@@ -4,9 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [converted_to_draft, opened, ready_for_review, reopened, synchronize]
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     permissions:
       contents: read
